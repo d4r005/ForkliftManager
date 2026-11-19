@@ -273,18 +273,15 @@ export default function ChecklistForm({ onSave, onCancel, editing, forklifts, in
         </div>
       </div>
 
-      {/* Firmas */}
+      {/* Firma: el operador es quien revisa la unidad, así que basta una.
+          Se conserva form.inspectorSignature en el estado para no borrar la
+          firma de quien revisa en registros viejos que sí la tengan. */}
       <div className="form-section signature-section">
         <div className="signature-grid">
           <SignaturePad
             label={`✍️ ${t('signatureOperator')}`}
             value={form.operatorSignature}
             onChange={(v) => setForm(p => ({ ...p, operatorSignature: v }))}
-          />
-          <SignaturePad
-            label={`✍️ ${t('signatureInspector')}`}
-            value={form.inspectorSignature}
-            onChange={(v) => setForm(p => ({ ...p, inspectorSignature: v }))}
           />
         </div>
       </div>

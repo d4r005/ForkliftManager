@@ -348,11 +348,12 @@ export async function exportChecklistToPdf(checklistOrGroup) {
   vline(PAGE_W - MARGIN, y, y + s9H);
   y += s9H + 2;
 
-  // --- Sección 10: Firmas manuscritas (si el registro las trae) ---
+  // --- Sección 10: Firma manuscrita del operador (si el registro la trae) ---
+  // El operador es quien revisa la unidad, así que basta una firma.
+  // Se usa la firma de "quien revisa" solo como respaldo en registros viejos.
   // En export mensual se toma la primera firma disponible del grupo.
   const signSrc = group.find(c => c?.operatorSignature || c?.inspectorSignature) || {};
-  const opSig = signSrc.operatorSignature || null;
-  const insSig = signSrc.inspectorSignature || null;
+  const opSig = signSrc.operatorSignature || signSrc.inspectorSignature || null;
   const dataUrlToBytes = async (dataUrl) => {
     const res = await fetch(dataUrl);
     return new Uint8Array(await res.arrayBuffer());
@@ -360,7 +361,6 @@ export async function exportChecklistToPdf(checklistOrGroup) {
   const signatures = [];
   try {
     if (opSig) signatures.push({ label: 'FIRMA DEL OPERADOR 操作员签名', data: await pdfDoc.embedPng(await dataUrlToBytes(opSig)) });
-    if (insSig) signatures.push({ label: 'FIRMA DE QUIEN REVISA 检查人签名', data: await pdfDoc.embedPng(await dataUrlToBytes(insSig)) });
   } catch (e) {
     console.warn('Firma no se pudo incrustar:', e);
     signatures.length = 0;
@@ -371,7 +371,9 @@ export async function exportChecklistToPdf(checklistOrGroup) {
     signatures.forEach((sig, i) => {
       const x0 = MARGIN + i * halfW;
       // Escala la firma para que quepa en el recuadro conservando proporción.
-      const maxH = 15, maxW = halfW - 60;
+      // Con una sola firma el recuadro ocupa toda la fila, así que limitamos
+      // el ancho para que no se estire de lado a lado.
+      const maxH = 15, maxW = Math.min(halfW - 60, 260);
       const scale = Math.min(maxH / sig.data.height, maxW / sig.data.width, 1);
       const w = sig.data.width * scale, h = sig.data.height * scale;
       textRow(sig.label, x0 + 3, y, 8, 6, true, C_BLACK, 'left');
